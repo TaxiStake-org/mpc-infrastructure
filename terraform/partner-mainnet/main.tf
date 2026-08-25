@@ -45,6 +45,11 @@ resource "google_compute_managed_ssl_certificate" "mainnet_ssl" {
   managed {
     domains = [var.node_configs[count.index].domain]
   }
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [managed]
+  }
 }
 
 module "ig_template" {
@@ -61,6 +66,7 @@ module "ig_template" {
   }
 
   name_prefix  = "multichain-partner-mainnet-${count.index}"
+  #machine_type = "n2d-standard-4"
   machine_type = "n2d-standard-4"
 
   startup_script = templatefile("${path.module}/scripts/startup.sh.tftpl", {

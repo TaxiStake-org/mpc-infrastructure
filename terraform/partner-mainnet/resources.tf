@@ -1,6 +1,6 @@
 terraform {
   backend "gcs" {
-    bucket = "multichain-terraform-{your_entity_name}" # <-- Change me
+    bucket = "multichain-terraform-taxistake"
     prefix = "state/mainnet"
   }
 
