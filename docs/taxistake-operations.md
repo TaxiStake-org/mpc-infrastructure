@@ -34,33 +34,58 @@ git fetch upstream --tags
 
 ### Upgrading to a new upstream release
 
-Upstream tags releases (e.g. `1.0.1`). Our local customizations to
-`terraform/partner-mainnet/main.tf` and `resources.tf` live in a dedicated
-commit so they can be replayed cleanly onto new tags.
+Upstream tags releases (e.g. `1.0.1`, `1.0.2`). We never merge upstream
+releases into our fork's `main` - `main` stays a clean, untouched mirror of
+`upstream/main` forever, so it can always be fast-forwarded cleanly. Every
+release we run lives on its own `upgrade-<version>` branch instead. **Do not
+open a PR to merge an `upgrade-<version>` branch into `main` on our fork** -
+if GitHub shows a "Compare & pull request" banner after you push one of
+these branches, ignore it.
+
+Our local customizations to `terraform/partner-mainnet/main.tf` and
+`resources.tf` (GCS bucket name, `prevent_destroy` lifecycle on the SSL
+cert) live in a single dedicated commit that gets replayed onto each new
+release branch. As of the `1.0.1` upgrade, that commit is:
+
+```
+1ddf3c0 Add taxistake bucket name and SSL cert lifecycle protection
+```
+
+This commit's hash stays the same forever (git commits are immutable) - you
+will find it on every `upgrade-<version>` branch we've made so far, since
+each one was built by cherry-picking it forward. Always cherry-pick from the
+**most recent** `upgrade-<version>` branch (currently `upgrade-1.0.1`), not
+from `main`, since that's where the real, currently-deployed customizations
+live.
+
+Step by step, going from `upgrade-1.0.1` to a new release (example: `1.0.2`):
 
 1. Fetch the latest upstream tags:
 
    ```bash
    git fetch upstream --tags
+   git tag -l   # confirm the new version is there, e.g. 1.0.2
    ```
 
-2. Find the commit that carries our local customizations (bucket name, SSL
-   cert lifecycle block) on our current working branch:
+2. Create a new branch off the upstream tag you're upgrading to:
 
    ```bash
-   git log --oneline
+   git checkout -b upgrade-1.0.2 1.0.2
    ```
 
-3. Create a new branch off the upstream tag you're upgrading to:
+3. Cherry-pick our customization commit onto it:
 
    ```bash
-   git checkout -b upgrade-<new-version> <new-version>
+   git cherry-pick 1ddf3c0
    ```
 
-4. Cherry-pick our customization commit onto it:
+   If this specific commit ever stops applying cleanly (e.g. because a
+   future release deletes or heavily rewrites `main.tf`/`resources.tf`),
+   find the newest working copy of it instead by checking which commit on
+   `upgrade-1.0.1` last touched the bucket name:
 
    ```bash
-   git cherry-pick <customization-commit-sha>
+   git log --oneline upgrade-1.0.1 -- terraform/partner-mainnet/resources.tf
    ```
 
    Conflicts here are usually just trailing-newline/EOF noise where upstream
@@ -72,6 +97,17 @@ commit so they can be replayed cleanly onto new tags.
    ```bash
    git add <file>
    git cherry-pick --continue
+   ```
+
+4. Copy forward anything from `docs/taxistake-operations.md` and other docs
+   that isn't upstream content (this file doesn't exist upstream, so it
+   won't come from the tag - copy it from `upgrade-1.0.1` or `main`'s
+   working tree into the new branch and commit it):
+
+   ```bash
+   git checkout upgrade-1.0.1 -- docs/taxistake-operations.md
+   git add docs/taxistake-operations.md
+   git commit -m "Carry forward taxistake operations doc"
    ```
 
 5. Review the diff against the new tag, then dry-run:
@@ -88,10 +124,10 @@ commit so they can be replayed cleanly onto new tags.
    up for destruction before applying.
 
 6. Once satisfied, push the upgrade branch to our fork (`origin`) - never to
-   `upstream`:
+   `upstream`, and do not merge it into `origin/main`:
 
    ```bash
-   git push origin upgrade-<new-version>
+   git push origin upgrade-1.0.2
    ```
 
 7. **After `apply` completes, verify the running container, not just the
