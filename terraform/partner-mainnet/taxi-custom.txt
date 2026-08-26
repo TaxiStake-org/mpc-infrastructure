@@ -1,0 +1,37 @@
+# taxi-custom.tf
+# This file contains the fixes to automatically add new instances to the unmanaged instance group
+# and ensure the backend service sees them, after changing machine type.
+
+# 1️⃣ Attach all created instances to the unmanaged instance group
+resource "google_compute_instance_group" "multichain_group_patch" {
+  count = length(var.node_configs)
+  name  = "multichain-partner-mainnet-instance-group-${count.index}"
+  zone  = var.zone
+
+  # Attach all instances from the module.instances automatically
+  dynamic "instances" {
+    for_each = module.instances
+    content {
+      instance = instances.value.self_links[0]
+    }
+  }
+
+  named_port {
+    name = "http"
+    port = 3000
+  }
+}
+
+# 2️⃣ Ensure firewall allows health check and app traffic (already done in main.tf,
+# but safe to reinforce if there were missing rules)
+resource "google_compute_firewall" "allow_healthcheck_patch" {
+  name    = "allow-multichain-healthcheck-access-patch"
+  network = var.network
+  source_ranges = ["130.211.0.0/22", "35.191.0.0/16"]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["80", "3000"]
+  }
+}
+

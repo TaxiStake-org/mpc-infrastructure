@@ -33,6 +33,8 @@ live in [docs/repository-overview.md](docs/repository-overview.md).
   moving an existing partner deployment onto the current operator-based contract
 - [Kubernetes Deployment Overview](kubernetes/chain-signatures/example-node/README.md) - how the
   shared signed-release model relates to Kubernetes deployments outside this repo
+- [Taxistake Operations Guide](docs/taxistake-operations.md) - our fork setup,
+  how we pull in upstream releases, and day-to-day operational commands
 
 ## Recommended Reading Order
 

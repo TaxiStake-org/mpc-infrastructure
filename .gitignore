@@ -4,6 +4,7 @@
 # .tfstate files
 *.tfstate
 *.tfstate.*
+terraform-mainnet.tfvars.old
 
 # Crash log files
 crash.log
